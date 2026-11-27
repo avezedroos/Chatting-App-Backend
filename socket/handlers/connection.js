@@ -28,7 +28,7 @@ export default async function registerConnectionHandlers(io, socket) {
   try {
     // console.log("connectionlist", connectionlist)
     if (connectionlist.length > 0) {
-      
+
       io.to(connectionlist).emit("user-online", {
         payload: username
       });
@@ -46,7 +46,7 @@ export default async function registerConnectionHandlers(io, socket) {
   // 🔌 Disconnect
   socket.on("disconnect", async () => {
     const timestamp = new Date();
-     console.log(`Socket disconnected: ${username} (${socket.id})`);
+    console.log(`Socket disconnected: ${username} (${socket.id})`);
     onlineUsers.delete(username);
 
     await User.findOneAndUpdate(

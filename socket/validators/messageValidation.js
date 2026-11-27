@@ -21,14 +21,32 @@ export function validateSendMessage(data) {
 /**
  * Validate message-received payload
  */
+import mongoose from "mongoose";
+
 export function validateMessageReceived(payload) {
   if (!Array.isArray(payload) || payload.length === 0) {
     return "Payload must be a non-empty array";
   }
 
   for (const item of payload) {
-    if (!item.Sender) return "Sender missing in payload";
-    
+
+    if (!item || typeof item !== "object") {
+      return "Invalid message object";
+    }
+
+    if (
+      typeof item.Sender !== "string" ||
+      !item.Sender.trim()
+    ) {
+      return "Invalid or missing sender";
+    }
+
+    if (
+      typeof item.messageId !== "string" ||
+      !mongoose.Types.ObjectId.isValid(item.messageId)
+    ) {
+      return "Invalid or missing message ID";
+    }
   }
 
   return null;

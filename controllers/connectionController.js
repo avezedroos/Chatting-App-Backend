@@ -110,14 +110,17 @@ export const getConnectionRequests = async (req, res) => {
     const allConnections = user.connections || [];
     const results = { received: [], sent: [] };
 
+
     // ✅ Step 4: Process each direction dynamically
     for (const direction of Object.keys(directionsFilter)) {
       const statuses = directionsFilter[direction] || [];
 
-      // Filter by direction
-      let filtered = allConnections.filter((c) => c.direction === direction);
+      // Exclude accepted connections in both directions
+      let filtered = allConnections.filter(
+        (c) => c.direction === direction && c.status !== "accepted"
+      );
 
-      // If no statuses provided → include all
+      // Apply requested status filters
       if (statuses.length > 0 && !statuses.includes("all")) {
         filtered = filtered.filter((c) => statuses.includes(c.status));
       }

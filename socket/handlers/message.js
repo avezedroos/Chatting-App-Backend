@@ -24,7 +24,6 @@ export default function registerMessageHandlers(io, socket) {
         event: "receive-message",
         senderId: socket.userId,
         receiverUsername: data.receiver,
-        // data: msg,
         permission: "message",
       });
 
@@ -36,7 +35,7 @@ export default function registerMessageHandlers(io, socket) {
       }
 
       const msg = new Message({
-        sender: data.sender,
+        sender: socket.username,
         receiver: data.receiver,
         text: data.text,
         timestamp: Date.now(),
@@ -62,8 +61,10 @@ export default function registerMessageHandlers(io, socket) {
           select: "_id text sender",
 
         });
-        await updateLastMessage(data.sender, data.receiver, data.text, msg._id, false, "sender");
-        return callback({ status: true, data: msg });
+        const messageData = msg.toObject();
+        delete messageData.deletedFor;
+        await updateLastMessage(socket.username, data.receiver, data.text, msg._id, false, "sender");
+        return callback({ status: true, data: messageData });
       }
 
       await msg.save();
@@ -73,14 +74,15 @@ export default function registerMessageHandlers(io, socket) {
         path: "replyTo",
         select: "_id text sender",
       });
-
-      await updateLastMessage(data.sender, data.receiver, data.text, msg._id, false);
-      callback({ status: true, data: msg });
+      const messageData = msg.toObject();
+      delete messageData.deletedFor;
+      await updateLastMessage(socket.username, data.receiver, data.text, msg._id, false);
+      callback({ status: true, data: messageData });
 
       const recvSocketId = onlineUsers.get(data.receiver);
 
 
-      if (recvSocketId) io.to(recvSocketId).emit("receive-message", msg);
+      if (recvSocketId) io.to(recvSocketId).emit("receive-message", messageData);
 
 
 
@@ -89,7 +91,7 @@ export default function registerMessageHandlers(io, socket) {
       try {
         await sendPushNotification({
           recipientUsername: data.receiver,
-          senderName: data.sender || "New message",
+          senderName: socket.username || "New message",
           messageText:
             data.type === "text"
               ? data.text
@@ -109,16 +111,16 @@ export default function registerMessageHandlers(io, socket) {
 
   socket.on("typing", async ({ from, to, isTyping }) => {
     // ⬅️ typing logic unchanged
-// console.log(" from, to, isTyping", from, to, isTyping)
+    // console.log(" from, to, isTyping", from, to, isTyping)
     const isSafe = await safeEmit(io, {
-        senderId: socket.userId,
-        receiverUsername: to,
-        permission:"typing"
-      });
-// console.log("isSafe",isSafe)
-      if(!isSafe.allow){
-        return
-      }
+      senderId: socket.userId,
+      receiverUsername: to,
+      permission: "typing"
+    });
+    // console.log("isSafe",isSafe)
+    if (!isSafe.allow) {
+      return
+    }
 
     const receiverSocketId = onlineUsers.get(to);
     if (!receiverSocketId) return;
@@ -143,7 +145,7 @@ export default function registerMessageHandlers(io, socket) {
   });
 
   socket.on("message-received", async ({ payload }) => {
-    console.log("message-received runing")
+    console.log("message-received runing" , payload)
     try {
       const error = validateMessageReceived(payload);
       if (error) return;

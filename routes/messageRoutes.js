@@ -28,6 +28,7 @@ router.get("/:userA/:userB", verifyToken, async (req, res) => {
         { deletedFor: { $ne: requestingUser } }  // ❌ Exclude deleted messages
       ]
     })
+    .select("-deletedFor")
       .sort({ timestamp: -1 })
        .limit(50)  
       .populate({
